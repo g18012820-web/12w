@@ -1,64 +1,83 @@
-name: OmniStock CI
+name: OmniStock Enterprise CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
-  build-and-test:
+  build-test:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ospos
+          MYSQL_USER: admin
+          MYSQL_PASSWORD: pointofsale
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=20
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+    env:
+      MYSQL_HOST_NAME: 127.0.0.1
+      MYSQL_DB_NAME: ospos
+      MYSQL_USERNAME: admin
+      MYSQL_PASSWORD: pointofsale
+      CI_ENVIRONMENT: testing
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
-          extensions: mbstring, intl, pdo, pdo_mysql, mysqli, gd, zip, curl, fileinfo, xml
+          extensions: mysqli, intl, mbstring, gd, zip, curl, xml
           coverage: none
 
-      - name: Validate Composer
-        run: composer validate --no-check-publish
-
-      - name: Cache Composer
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
           path: ~/.composer/cache
-          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-composer-
+          key: composer-${{ hashFiles('composer.lock') }}
 
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-progress --no-interaction
+      - run: composer install --no-interaction --prefer-dist
 
-      - name: Prepare environment
+      - name: Wait for MySQL
         run: |
-          if [ -f .env.example ]; then
-            cp .env.example .env
-          fi
+          for i in {1..60}; do
+            mysql -h127.0.0.1 -uadmin -ppointofsale -e "SELECT 1" && break
+            sleep 2
+          done
 
       - name: Create writable folders
         run: |
           mkdir -p writable/cache
           mkdir -p writable/logs
-          mkdir -p writable/session
           chmod -R 777 writable
 
-      - name: Check PHP syntax
-        run: find app public -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Run Migrations
+        run: php spark migrate --all -n
+
+      - name: Seed Test Database
+        run: php spark db:seed TestDatabaseBootstrapSeeder
+
+      - name: PHP Syntax Check
+        run: find app public -name "*.php" -print0 | xargs -0 -n1 php -l
 
       - name: Run PHPUnit
-        run: |
-          if [ -f vendor/bin/phpunit ]; then
-            vendor/bin/phpunit
-          else
-            echo "PHPUnit not found, skipping."
-          fi
+        run: vendor/bin/phpunit
 
-      - name: Build verification
-        run: php spark --version
+      - name: Upload Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: build/logs
