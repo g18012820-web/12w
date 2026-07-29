@@ -1,0 +1,21 @@
+{
+    "name": "OmniStock",
+    "short_name": "OmniStock",
+    "description": "Smart Inventory & Point of Sale",
+    "start_url": "../home",
+    "display": "standalone",
+    "background_color": "#F5F7FA",
+    "theme_color": "#1C2D43",
+    "icons": [
+        {
+            "src": "images/omnistock/logo-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "images/omnistock/logo-256.png",
+            "sizes": "256x256",
+            "type": "image/png"
+        }
+    ]
+}

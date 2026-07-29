@@ -1,0 +1,107 @@
+/*
+ * OmniStock Theme
+ * ----------------
+ * Centralized design tokens, generated from the palette in
+ * Config\Branding. Loaded on every page (see Views/partial/header.php)
+ * right after the Bootswatch stylesheet, so it can override Bootstrap's
+ * own CSS variables without editing any existing template or component.
+ *
+ * This is intentionally additive/non-destructive: it re-points color
+ * variables and adds soft shadows/rounded corners on top of the current
+ * "flatly" layout rather than replacing it wholesale. A full, from-
+ * scratch design-system rebuild (new component library, dark mode
+ * toggle, motion system) is a separate, much larger project - see
+ * OMNISTOCK_BRAND_ROLLOUT.md for the phased plan.
+ */
+
+:root {
+    --os-primary: #1D71DB;
+    --os-primary-dark: #15529F;
+    --os-secondary: #1C2D43;
+    --os-accent: #4C97F0;
+    --os-background: #F5F7FA;
+    --os-surface: #FFFFFF;
+    --os-border: #E2E8F0;
+    --os-hover: #175BB0;
+    --os-text-primary: #1C2D43;
+    --os-text-secondary: #64748B;
+    --os-success: #16A34A;
+    --os-warning: #F59E0B;
+    --os-danger: #DC2626;
+    --os-info: #0EA5E9;
+
+    --os-radius: 0.65rem;
+    --os-shadow: 0 2px 10px rgba(28, 45, 67, 0.08);
+}
+
+/* Re-point Bootstrap's own variables so existing components (already
+   using var(--bs-primary) etc. under Bootstrap 5) pick up the brand
+   palette automatically, with no per-component edits. */
+:root,
+[data-bs-theme] {
+    --bs-primary: var(--os-primary);
+    --bs-primary-rgb: 29, 113, 219;
+    --bs-secondary: var(--os-secondary);
+    --bs-success: var(--os-success);
+    --bs-warning: var(--os-warning);
+    --bs-danger: var(--os-danger);
+    --bs-info: var(--os-info);
+    --bs-body-bg: var(--os-background);
+    --bs-border-color: var(--os-border);
+}
+
+body {
+    background-color: var(--os-background);
+    color: var(--os-text-primary);
+}
+
+.navbar-dark.bg-dark,
+.bg-dark {
+    background-color: var(--os-secondary) !important;
+}
+
+.btn-primary {
+    background-color: var(--os-primary);
+    border-color: var(--os-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--os-hover);
+    border-color: var(--os-hover);
+}
+
+.card,
+.list-group-item,
+.table {
+    border-radius: var(--os-radius);
+}
+
+.card {
+    border: 1px solid var(--os-border);
+    box-shadow: var(--os-shadow);
+}
+
+.badge {
+    border-radius: 0.4rem;
+}
+
+/* Dark mode - opt-in via <html data-bs-theme="dark">; wiring a toggle
+   into every screen is tracked separately (see rollout doc). */
+[data-bs-theme="dark"] {
+    --os-background: #0F172A;
+    --os-surface: #1E293B;
+    --os-border: #334155;
+    --os-text-primary: #F1F5F9;
+    --os-text-secondary: #94A3B8;
+}
+
+[data-bs-theme="dark"] body {
+    background-color: var(--os-background);
+    color: var(--os-text-primary);
+}
+
+[data-bs-theme="dark"] .card {
+    background-color: var(--os-surface);
+    border-color: var(--os-border);
+}
